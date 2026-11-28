@@ -471,7 +471,8 @@ export function handleTileStep(tile) {
     const goldGain = Math.round((14 + Math.floor(Math.random() * 10)) * pMult);
     state.resources.ore += oreGain; state.resources.batteries += batGain; state.resources.gold += goldGain;
     tile.type = 'floor';
-    addLog(`<span style="color:#fcd34d;">⛏ Prospected Resource Vein: +${oreGain}⛏ Ore, +${batGain}⚡ Batteries, +${goldGain}🪙 Gold!</span>`);
+    const leyBonus = window.applyCrystalVeinBonus ? window.applyCrystalVeinBonus(tile) : '';
+    addLog(`<span style="color:#fcd34d;">⛏ Prospected Resource Vein: +${oreGain}⛏ Ore, +${batGain}⚡ Batteries, +${goldGain}🪙 Gold${leyBonus}!</span>`);
   } else if (['town','arena_cellar','small_cellar','big_cellar','spider_dungeon','foundry_dungeon'].includes(tile.type)) {
     enterSubMap(tile);
   } else if (tile.type === 'town_citizen') {
@@ -1018,6 +1019,22 @@ export function reattuneKeyChaos(keyIdx) {
 /* ============================================================================
    CHESTS, CHAOS WELLS, EVENTS & HOVER TOOLTIPS
    ============================================================================ */
+function getCellarLeylineCrystal() {
+  if (!state.subMap?.active || !['small_cellar', 'big_cellar'].includes(state.subMap.kind)) return null;
+  const overworld = window.getActiveOverworldMap?.();
+  const entrance = overworld?.entranceCoord || { x:overworld?.px ?? 5, y:overworld?.py ?? 4 };
+  const nearest = window.getSortedCrystalsFromTile?.(overworld, entrance.x, entrance.y)?.[0];
+  return nearest?.dist <= 4 ? nearest : null;
+}
+
+function chooseCellarScrollSkill(pool, allSkills, leyline) {
+  if (leyline && Math.random() < 0.5) {
+    const elementSkills = allSkills.filter(id => SKILLS[id]?.element === leyline.element);
+    if (elementSkills.length) return elementSkills[Math.floor(Math.random() * elementSkills.length)];
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 export function openUnlockedChest(tile) {
   const wasFinal = !!tile.isFinalCellarChest || (state.subMap.active && state.subMap.floor === state.subMap.maxFloors);
   tile.type = 'floor';
@@ -1029,7 +1046,7 @@ export function openUnlockedChest(tile) {
   let bonusMsg = '';
   const rareKeyOdds = state.subMap.kind === 'big_cellar' ? (0.05 + (state.map.divePrestige || 0) * 0.02) : 0;
   if (rareKeyOdds > 0 && Math.random() < rareKeyOdds) { const k = createRandomKey(1); state.keys.push(k); bonusMsg = ` + 🗝️ <b>${k.name}</b>!`; }
-  else if (Math.random() < 0.35) { const pool = ['pkg_gale_slash','pkg_grapple_wire','pkg_frost_snap','pkg_beast_fang']; const p = pool[Math.floor(Math.random() * pool.length)]; state.armory.push(p); bonusMsg = ` + 📦 <b>${SKILLS[p].name}</b>!`; }
+  else if (Math.random() < 0.35) { const pool = ['pkg_gale_slash','pkg_grapple_wire','pkg_frost_snap','pkg_beast_fang']; const allSkills = Object.keys(SKILLS).filter(id => id.startsWith('pkg_')); const p = chooseCellarScrollSkill(pool, allSkills, getCellarLeylineCrystal()); state.armory.push(p); bonusMsg = ` + 📦 <b>${SKILLS[p].name}</b>!`; }
   addLog(`<span style="color:#fde047;">📦 Opened Chest: +${gold}🪙, +${bat}⚡, +${ore}⛏${bonusMsg}</span>`);
   if (wasFinal) spawnSurfacePortalNear(tile.x, tile.y);
   updateHeaderUI();
@@ -1076,7 +1093,8 @@ export function unlockChestWithKey(keyIdx) {
   } else {
     const allPkgs = Object.keys(SKILLS).filter(id => id.startsWith('pkg_'));
     const match = allPkgs.filter(id => SKILLS[id].element === key.element);
-    const won = (match.length ? match : allPkgs)[Math.floor(Math.random() * (match.length || allPkgs.length))];
+    const defaultPool = match.length ? match : allPkgs;
+    const won = chooseCellarScrollSkill(defaultPool, allPkgs, getCellarLeylineCrystal());
     state.armory.push(won); notes.push(`📦 <b>${SKILLS[won].name}</b>`);
     if (key.level >= 2 || isGrand) {
       state.vaultShards.push({ id:'chest_sh_' + Date.now(), name:`Reliquary ${key.element} Shard`, elements:[key.element], batRate:4 + key.level * 2, oreRate:3 + key.level, prestige:key.level >= 3 ? 1 : 0, prime:key.level === 3, pinned:false });
@@ -1147,11 +1165,12 @@ export function resolveMysteryEvent(id, choice) {
 export function getTileHoverTooltip(t, isPlayer) {
   if (!t.revealed) return '🌫️ Unexplored Fog of War — Move closer to scout!';
   const prefix = isPlayer ? '🧙 YOUR PARTY HERE — ' : '';
+  const crystalNote = window.getCrystalTooltipNote ? window.getCrystalTooltipNote(state.map, t) : '';
   if (t.type === 'town_citizen') {
     const cit = state.subMap.townData?.citizens?.find(c => c.id === t.citizenId);
     if (cit) {
       const r = ROLE_BADGE_TYPES[cit.role] || ROLE_BADGE_TYPES.smuggler;
-      return `${prefix}${cit.sprite} ${cit.name} — ${r.name} (${r.short})! Step/Click to interact!`;
+      return `${prefix}${cit.sprite} ${cit.name} — ${r.name} (${r.short})! Step/Click to interact!${crystalNote}`;
     }
   }
   switch (t.type) {
@@ -1160,35 +1179,35 @@ export function getTileHoverTooltip(t, isPlayer) {
       const cLen = t.townData?.citizens?.length || 0;
       return `${prefix}🏘️ ${t.townData?.name || 'Wayfarer Town'} (${cLen}/5 Badged Citizens in Plaza) — Step inside (0 Fatigue!)`;
     }
-    case 'arena_cellar': return `${prefix}🏟️ Grand Crucible Arena — Boss-Rush gauntlet with Spirit Referee Judge Laws!`;
-    case 'arena_boss': return `${prefix}🏆 Arena Tier ${t.arenaFloor || 1} Champion — Defeat to unlock Stairs deeper (⏬)!`;
+    case 'arena_cellar': return `${prefix}🏟️ Grand Crucible Arena — Boss-Rush gauntlet with Spirit Referee Judge Laws!${crystalNote}`;
+    case 'arena_boss': return `${prefix}🏆 Arena Tier ${t.arenaFloor || 1} Champion — Defeat to unlock Stairs deeper (⏬)!${crystalNote}`;
     case 'bldg_tavern': return `${prefix}🍺 Wayfarer Tavern — Draft 1 of 3 procedural Adventurers`;
     case 'bldg_inn': return `${prefix}🛏️ Hearthstone Inn — Clear Overworld Fatigue & gain Well-Rested Shield`;
     case 'bldg_shop': return `${prefix}🛒 Peddler Bazaar — Buy Camp Rations, Pre-Typed Badges, Seals & rare Keys`;
     case 'bldg_school': return `${prefix}🥋 Technique School — Purchase Skill Packages for Clan Armory`;
     case 'bldg_shrine': return `${prefix}⛩️ Town Blessing Shrine — Claim a map-wide Sky-Shard Blessing`;
     case 'bldg_keysmith': return `${prefix}🔨 Reliquary Keysmith — Upgrade Key Levels or Chaos-attune Keys`;
-    case 'crystal': return t.attuned ? `${prefix}✨ Attuned ${t.element} Crystal` : `${prefix}💎 Wild ${t.element} Crystal — Step here to Attune!`;
-    case 'small_cellar': return `${prefix}🕳️ Mossy Root-Cellar — 1-Floor mini-dungeon (0 Fatigue inside)`;
-    case 'big_cellar': return `${prefix}🏛️ Hollow-Earth Deep Cellar — Multi-floor mini-dungeon (0 Fatigue inside)`;
-    case 'spider_dungeon': return `${prefix}🕸️ Lair of the Orb-Weaver — 3+ Floor Dungeon [Sticky Web Floor]`;
-    case 'foundry_dungeon': return `${prefix}⚙️ Sunken Copper Foundry — 3+ Floor Dungeon [Superheated Grates]`;
+    case 'crystal': return `${prefix}${t.attuned ? `✨ Attuned ${t.element} Crystal` : `💎 Wild ${t.element} Crystal — Step here to Attune!`}${crystalNote}`;
+    case 'small_cellar': return `${prefix}🕳️ Mossy Root-Cellar — 1-Floor mini-dungeon (0 Fatigue inside)${crystalNote}`;
+    case 'big_cellar': return `${prefix}🏛️ Hollow-Earth Deep Cellar — Multi-floor mini-dungeon (0 Fatigue inside)${crystalNote}`;
+    case 'spider_dungeon': return `${prefix}🕸️ Lair of the Orb-Weaver — 3+ Floor Dungeon [Sticky Web Floor]${crystalNote}`;
+    case 'foundry_dungeon': return `${prefix}⚙️ Sunken Copper Foundry — 3+ Floor Dungeon [Superheated Grates]${crystalNote}`;
     case 'exit_ladder': return `${prefix}🪜 Surface Ascent Stairwell — Return directly to Overworld!`;
     case 'stairs_down': return `${prefix}⏬ Downward Stairs — Descend to Floor ${(state.subMap.floor || 1) + 1}`;
     case 'stairs_up': return `${prefix}⏫ Upward Stairs — Ascend to Floor ${Math.max(1, (state.subMap.floor || 2) - 1)}`;
     case 'chest_unlocked': return `${prefix}📦 Unlocked Treasure Chest`;
     case 'chest_locked': return `${prefix}🔒 ${t.grandChest ? 'Grand Reliquary' : 'Attuned'} Locked Chest — Use an Attuned Key!`;
-    case 'ore': return `${prefix}⛏ Rich Resource Vein — Prospect Ore, Batteries & Gold`;
-    case 'monster': return `${prefix}👾 Wild Monster Pack — Weaken to <=35% HP to stamp a Pre-Typed Role Badge!`;
-    case 'mob_spider': return `${prefix}🕷️ Orb-Weaver Brood Pack (1.5x Loot)`;
-    case 'mob_foundry': return `${prefix}🤖 Sunken Foundry Patrol (1.5x Loot)`;
-    case 'boss_spider': return `${prefix}🕷️ DUNGEON BOSS: Arachne Matriarch (3x Loot)`;
-    case 'boss_foundry': return `${prefix}🔥 DUNGEON BOSS: Overclocked Furnace Titan (3x Loot)`;
-    case 'elite': return `${prefix}👹 Crimson War-Oni Rival Squad (4x Loot — Prime Rival/Smuggler Badge target!)`;
+    case 'ore': return `${prefix}⛏ Rich Resource Vein — Prospect Ore, Batteries & Gold${crystalNote}`;
+    case 'monster': return `${prefix}👾 Wild Monster Pack — Weaken to <=35% HP to stamp a Pre-Typed Role Badge!${crystalNote}`;
+    case 'mob_spider': return `${prefix}🕷️ Orb-Weaver Brood Pack (1.5x Loot)${crystalNote}`;
+    case 'mob_foundry': return `${prefix}🤖 Sunken Foundry Patrol (1.5x Loot)${crystalNote}`;
+    case 'boss_spider': return `${prefix}🕷️ DUNGEON BOSS: Arachne Matriarch (3x Loot)${crystalNote}`;
+    case 'boss_foundry': return `${prefix}🔥 DUNGEON BOSS: Overclocked Furnace Titan (3x Loot)${crystalNote}`;
+    case 'elite': return `${prefix}👹 Crimson War-Oni Rival Squad (4x Loot — Prime Rival/Smuggler Badge target!)${crystalNote}`;
     case 'well': return `${prefix}❓ Primal Chaos Well — Splice a Devil-Knot mutator`;
     case 'mystery_event': return `${prefix}❔ Mystery Encounter`;
     case 'shrine': return `${prefix}⛩ Field Shrine — +1📜 Seal & +1 Pre-Typed Role Badge`;
-    case 'kaiju': return `${prefix}🐉 ${state.map.overclockedDen ? 'OVERCLOCKED ' : ''}Kaiju Avatar Den`;
+    case 'kaiju': return `${prefix}🐉 ${state.map.overclockedDen ? 'OVERCLOCKED ' : ''}Kaiju Avatar Den${crystalNote}`;
     default: return isPlayer ? `🧙 Your Clan Squad at (${t.x}, ${t.y})` : `Terrain (${t.x}, ${t.y})`;
   }
 }
@@ -1274,7 +1293,8 @@ export function renderExplore() {
       else if (t.type === 'shrine') icon = '⛩';
       else if (t.type === 'kaiju') icon = '🐉';
 
-      html += `<div class="map-tile ${t.type === 'wall' ? 'wall' : ''} ${t.type === 'wall' && t.breakable ? 'breakable' : ''} ${isPlayer ? 'player-here' : ''}" style="background:${t.bg}; ${extraStyle}" title="${safeTip}" onclick="clickMapTile(${x},${y})">${icon}${subPip}</div>`;
+      const leylineStyle = window.getTileLeylineStyle ? window.getTileLeylineStyle(state.map, t) : '';
+      html += `<div class="map-tile ${t.type === 'wall' ? 'wall' : ''} ${t.type === 'wall' && t.breakable ? 'breakable' : ''} ${isPlayer ? 'player-here' : ''}" style="background:${t.bg}; ${extraStyle} ${leylineStyle}" title="${safeTip}" onclick="clickMapTile(${x},${y})">${icon}${subPip}</div>`;
     }
   }
   gridEl.innerHTML = html;

@@ -131,7 +131,8 @@ export function buildPlayableMonsterRival(foe) {
       ['throw_badge', 'basic_strike', 'focus_spirit']
     ]
   };
-  return window.stampGeneticsOnHero ? window.stampGeneticsOnHero(rivalSheet, { canRollWildShiny: true }) : rivalSheet;
+  const stampedRival = window.stampGeneticsOnHero ? window.stampGeneticsOnHero(rivalSheet, { canRollWildShiny: true }) : rivalSheet;
+  return window.imbueRivalWithCrystalGenes ? window.imbueRivalWithCrystalGenes(foe, stampedRival) : stampedRival;
 }
 
 /* Locate active Sky-Shard's TownData (works whether on Overworld or inside a Cellar/Dungeon!) */

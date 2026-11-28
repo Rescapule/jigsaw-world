@@ -119,11 +119,14 @@ export function getHeroStats(hero) {
   const sheathThrottle = hero.folders[2]?.includes('anc_tempest_sheath') ? 0.94 : 1.0;
   const traitAtkMult = hero.traits?.includes('drill_sergeant') ? 1.12 : 1;
   const traitSpdMult = hero.traits?.includes('cloud_runner') ? 1.15 : 1;
+  const mutantAtkMult = hero.traits?.includes('mut_fire') ? 1.16 : 1;
+  const mutantSpdMult = hero.traits?.includes('mut_air') ? 1.22 : 1;
+  const mutantHpMult = hero.traits?.includes('mut_earth') ? 1.12 : 1;
   return {
-    maxHp: Math.max(45, Math.round(hero.baseHp * lvlScale * CHAKRA_MULT[getEffectiveChakraState(hero, 'Root')] * (1 - overbloomPenalty) * sheathThrottle * fInfo.statMult)),
-    atk: Math.max(10, Math.round(hero.baseAtk * lvlScale * CHAKRA_MULT[getEffectiveChakraState(hero, 'Solar')] * fInfo.statMult * traitAtkMult)),
-    spd: Math.max(8, Math.round(hero.baseSpd * CHAKRA_MULT[getEffectiveChakraState(hero, 'Sacral')] * fInfo.statMult * traitSpdMult)),
-    healMult: CHAKRA_MULT[getEffectiveChakraState(hero, 'Heart')],
+    maxHp: Math.max(45, Math.round(hero.baseHp * lvlScale * CHAKRA_MULT[getEffectiveChakraState(hero, 'Root')] * (1 - overbloomPenalty) * sheathThrottle * fInfo.statMult * mutantHpMult)),
+    atk: Math.max(10, Math.round(hero.baseAtk * lvlScale * CHAKRA_MULT[getEffectiveChakraState(hero, 'Solar')] * fInfo.statMult * traitAtkMult * mutantAtkMult)),
+    spd: Math.max(8, Math.round(hero.baseSpd * CHAKRA_MULT[getEffectiveChakraState(hero, 'Sacral')] * fInfo.statMult * traitSpdMult * mutantSpdMult)),
+    healMult: CHAKRA_MULT[getEffectiveChakraState(hero, 'Heart')] * (hero.traits?.includes('mut_light') ? 1.20 : 1),
     vowMult: CHAKRA_MULT[getEffectiveChakraState(hero, 'Throat')],
     smartAi: getEffectiveChakraState(hero, 'ThirdEye') !== 'Blocked',
     crownMult: CHAKRA_MULT[getEffectiveChakraState(hero, 'Crown')]

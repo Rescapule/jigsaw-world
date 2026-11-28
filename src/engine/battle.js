@@ -86,7 +86,12 @@ export function launchMapEncounter(tile, kind) {
       foes.push({ key:'foe_' + i, name:`${tpl.name} ${String.fromCharCode(65 + i)}`, sprite:tpl.sprite, row:i < 3 ? 'Front' : 'Back', maxHp:Math.round(tpl.hp * scale), hp:Math.round(tpl.hp * scale), atk:Math.round(tpl.atk * scale), spd:tpl.spd + Math.floor(Math.random() * 3), element:tpl.element, ranged:tpl.ranged, shield:0, armorBreak:false, captured:false });
     }
   }
+  const mutInfo = window.infuseEncounterWithCrystalMutations
+    ? window.infuseEncounterWithCrystalMutations(kind, foes, tile)
+    : { apexLootMult:1, apexHunt:false };
+  lootMult *= mutInfo.apexLootMult;
   initBattleState(title, foes, tile, isBoss, lootMult, stageRule, guaranteesKeyDrop, judgeLaw, isArenaBattle);
+  state.battle.isApexHunt = mutInfo.apexHunt;
   switchTab('battle');
 }
 
@@ -119,7 +124,8 @@ export function initBattleState(title, foes, sourceTile, isBoss, lootMult, stage
     const synArtAp = (syn.tier >= 3 && syn.umbrella === 'Artifice') ? 1 : 0;
     const synMantleShield = (syn.tier >= 3 && syn.umbrella === 'Mantles') ? 14 : 0;
     const traitShield = h.traits?.includes('ore_glutton') ? 20 : 0;
-    const traitStartAp = h.traits?.includes('spark_jockey') ? 2 : 0;
+    const mutantShield = h.traits?.includes('mut_earth') ? 34 : 0;
+    const traitStartAp = (h.traits?.includes('spark_jockey') ? 2 : 0) + (h.traits?.includes('mut_light') ? 2 : 0);
     const startWard = heroHasPassive(h, 'pkg_mirror_ward');
     let initSpd = h.folders[2].includes('kael_limiter') ? Math.round(st.spd * 0.9) : st.spd;
     if (syn.tier >= 5 && syn.umbrella === 'Ki') initSpd = Math.round(initSpd * 1.15);
@@ -134,18 +140,18 @@ export function initBattleState(title, foes, sourceTile, isBoss, lootMult, stage
       traits:h.traits || [], isShiny:!!h.isShiny, prestige:h.prestige || 0,
       maxHp:st.maxHp, hp:st.maxHp, atk:st.atk, spd:initSpd, healMult:st.healMult, crownMult:st.crownMult, smartAi:st.smartAi,
       ap:Math.max(1, Math.min(10, (h.umbrella === 'Artifice' ? 6 : 4) + bonusAp + traitStartAp)), maxAp:10, upkeepAp:0,
-      shield:(startWard ? 28 : 0) + mistShield + traitShield, momentum:synKiMom, overheat:0, residue:(startWard ? 1 : 0) + synPatRes,
+      shield:(startWard ? 28 : 0) + mistShield + traitShield + mutantShield, momentum:synKiMom, overheat:0, residue:(startWard ? 1 : 0) + synPatRes,
       conviction:(heroHasPassive(h, 'pkg_citizen_aegis') ? 2 : 0) + synMantle, interceptVow:false, atkBuffTurns:0, limiterUsed:false, phoenixUsed:false
     };
   });
 
   foes.forEach(f => {
-    if (stageRule === 'sticky_webs' && !f.isSpider && f.element !== 'Air') f.spd = Math.max(8, Math.round(f.spd * 0.75));
+    if (stageRule === 'sticky_webs' && !f.isSpider && f.element !== 'Air' && !f.webImmune) f.spd = Math.max(8, Math.round(f.spd * 0.75));
     if (stageRule === 'damp_mist') f.shield = (f.shield || 0) + 10;
   });
 
   state.battle = {
-    ...state.battle, active:true, round:1, title, stageRule, judgeLaw, isArenaBattle, lastSkillElement:null,
+    ...state.battle, active:true, round:1, title, stageRule, judgeLaw, isArenaBattle, isApexHunt:false, lastSkillElement:null,
     sourceTile, isBoss, guaranteesKeyDrop, lootMult, chainElement:null, chainCount:0,
     canopy:{ turns:0, name:'', dmg:0 }, legionStacks:(syn.tier >= 3 && syn.umbrella === 'Tethers') ? 2 : 0,
     overdrive:Math.min(100, (state.battle.overdrive || 35) + (hasSanctuary ? 25 : 0) + state.heroes.filter(h => h.traits?.includes('philosopher_core')).length * 30),
@@ -213,6 +219,17 @@ export function checkBattleEnd() {
     if (rareBossKeyRoll) {
       const droppedKey = createRandomKey(state.battle.guaranteesKeyDrop ? 2 : 1);
       state.keys.push(droppedKey); keyDropMsg = ` + 🗝️ <b>${droppedKey.name}</b>`;
+    }
+    if (state.battle.isApexHunt) {
+      state.keyShards = (state.keyShards || 0) + 1;
+      addLog(`<span style="color:#ef4444; font-weight:bold;">🔥 WILD APEX HUNT BONUS: +1 Key Shard!</span>`);
+      if (state.keyShards >= 3 && window.createRandomKey) {
+        state.keyShards -= 3;
+        const forgedKey = window.createRandomKey(2);
+        state.keys.push(forgedKey);
+        keyDropMsg += ` + 🗝️ <b>${forgedKey.name}</b> (Apex Shards forged Lv.2 Key)`;
+      }
+      state.battle.isApexHunt = false;
     }
     if (state.battle.sourceTile) {
       const cx = state.battle.sourceTile.x, cy = state.battle.sourceTile.y;
@@ -319,6 +336,8 @@ export function scheduleNextStep(customFn = null) {
 export function runEndOfRoundEffects() {
 
   const aliveFoes = state.battle.foes.filter(f => f.hp > 0 && !f.captured);
+
+  if (window.runMutantEndOfRoundEffects) window.runMutantEndOfRoundEffects();
 
   state.battle.allies.filter(a => a.hp > 0 && a.traits?.includes('hearth_gourmand')).forEach(ally => {
     ally.hp = Math.min(ally.maxHp, ally.hp + 10);
@@ -550,7 +569,8 @@ export function chooseSmartTarget(ally, sk, aliveFoes) {
 
   if (sk.target === 'highest_foe') {
 
-    const pool = (frontFoes.length > 0 && ally.knot !== 'coil_rubber') ? frontFoes : aliveFoes;
+    const canReachBackRow = ally.knot === 'coil_rubber' || ally.traits?.includes('mut_air');
+    const pool = (frontFoes.length > 0 && !canReachBackRow) ? frontFoes : aliveFoes;
 
     return [...pool].sort((a, b) => b.hp - a.hp)[0];
 
@@ -564,7 +584,7 @@ export function chooseSmartTarget(ally, sk, aliveFoes) {
 
   if (sk.target === 'front_foe') {
 
-    if (ally.knot === 'coil_rubber') return [...aliveFoes].sort((a, b) => a.hp - b.hp)[0];
+    if (ally.knot === 'coil_rubber' || ally.traits?.includes('mut_air')) return [...aliveFoes].sort((a, b) => a.hp - b.hp)[0];
 
     return (frontFoes.length ? frontFoes : aliveFoes)[0];
 
@@ -711,7 +731,7 @@ export function clickUnitInBattle(unitKey) {
 
   const frontFoes = state.battle.foes.filter(f => f.hp > 0 && !f.captured && f.row === 'Front');
 
-  if (sk.target === 'front_foe' && target.row === 'Back' && frontFoes.length > 0 && ally.knot !== 'coil_rubber') {
+  if (sk.target === 'front_foe' && target.row === 'Back' && frontFoes.length > 0 && ally.knot !== 'coil_rubber' && !ally.traits?.includes('mut_air')) {
 
     addLog(`<span style="color:#fcd34d;">🛡 Enemy Front Row blocks direct melee! Use Back-Row snipe, Ember Iaido, or Coil-Rubber Knot.</span>`);
 
@@ -726,6 +746,19 @@ export function clickUnitInBattle(unitKey) {
 }
 
 
+
+function applyAllySkillDamage(ally, foe, dmg, element, sk, isAoE) {
+  const hpBefore = foe.hp;
+  const dealt = applyDamageToFoe(foe, dmg, element, ally, isAoE, sk);
+  if (ally.traits?.includes('mut_dark')) {
+    const leech = Math.round(Math.max(0, hpBefore - foe.hp) * 0.25);
+    if (leech > 0) {
+      ally.hp = Math.min(ally.maxHp, ally.hp + leech);
+      spawnFloatingText(ally.key, `+${leech}🌑`, '#c084fc');
+    }
+  }
+  return dealt;
+}
 
 export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
 
@@ -749,7 +782,8 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
 
   const synOdMult = syn.umbrella === 'Quintet' ? 1.15 : 1.0;
 
-  state.battle.overdrive = Math.min(100, Math.round(state.battle.overdrive + (10 + sk.pips * 4) * ally.crownMult * synOdMult));
+  const geneOdMult = ally.traits?.includes('mut_dark') ? 1.10 : 1;
+  state.battle.overdrive = Math.min(100, Math.round(state.battle.overdrive + (10 + sk.pips * 4) * ally.crownMult * synOdMult * geneOdMult));
 
   triggerUnitAnim(ally.key, 'lunge-right');
 
@@ -1192,7 +1226,7 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
 
       const hexDmg = Math.round(ally.atk * 1.15);
 
-      applyDamageToFoe(weakFoe, hexDmg, 'Dark');
+      applyAllySkillDamage(ally, weakFoe, hexDmg, 'Dark', sk, false);
 
       addLog(`<span style="color:#f472b6;">💜 Inverted Heart Knot hexes ${weakFoe.name} for <b>${hexDmg}</b> Void dmg!</span>`);
 
@@ -1224,7 +1258,7 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
 
 
 
-    if ((sk.id === 'pkg_grapple_wire' || (ally.knot === 'gravity_anchor' && targets.length === 1)) && target && target.row === 'Back') {
+    if ((sk.id === 'pkg_grapple_wire' || (ally.knot === 'gravity_anchor' && targets.length === 1)) && target && target.row === 'Back' && !target.pullImmune) {
 
       target.row = 'Front';
 
@@ -1245,6 +1279,7 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
 
 
     const seamSplitActive = (ally.knot === 'seam_split' && (ally.hp / ally.maxHp <= 0.60));
+    const skillIsAoE = ['all_foes', 'foe_front_row'].includes(sk.target);
 
     targets.forEach(foe => {
 
@@ -1255,11 +1290,11 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
       const traitDmgMult = (ally.traits?.includes('prismatic_gene') ? 1.18 : 1) * (ally.traits?.includes('key_hound') && foe.row === 'Front' ? 1.22 : 1);
       const rawDmg = Math.max(6, Math.round(ally.atk * sk.power * mult * gravMult * traitDmgMult * (0.94 + Math.random() * 0.12)));
 
-      applyDamageToFoe(foe, rawDmg, el);
+      applyAllySkillDamage(ally, foe, rawDmg, el, sk, skillIsAoE);
 
       if (ally.traits?.includes('double_helix') && foe.hp > 0 && Math.random() < 0.35) {
         const helixEchoDmg = Math.max(3, Math.round(rawDmg * 0.5));
-        applyDamageToFoe(foe, helixEchoDmg, el);
+        applyAllySkillDamage(ally, foe, helixEchoDmg, el, sk, skillIsAoE);
         addLog(`<span style="color:#fde047;">🧬 <b>${ally.name}</b>'s Double-Helix echoes for <b>${helixEchoDmg}</b> bonus damage!</span>`);
       }
 
@@ -1269,7 +1304,7 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
 
         const echoDmg = Math.max(5, Math.round(rawDmg * 0.5));
 
-        applyDamageToFoe(foe, echoDmg, el);
+        applyAllySkillDamage(ally, foe, echoDmg, el, sk, skillIsAoE);
 
       }
 
@@ -1315,7 +1350,11 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
 
 
 
-export function applyDamageToFoe(foe, dmg, element) {
+export function applyDamageToFoe(foe, dmg, element, attackerAlly = null, isAoE = false, sk = null) {
+
+  dmg = window.modifyIncomingDamageOnMutant
+    ? window.modifyIncomingDamageOnMutant(foe, attackerAlly, dmg, isAoE, sk)
+    : dmg;
 
   let finalDmg = foe.armorBreak ? Math.round(dmg * 1.3) : dmg;
 
@@ -1330,6 +1369,8 @@ export function applyDamageToFoe(foe, dmg, element) {
   }
 
   foe.hp = Math.max(0, foe.hp - finalDmg);
+
+  if (window.checkKaijuPhaseTransitions) window.checkKaijuPhaseTransitions(foe);
 
   triggerUnitAnim(foe.key, 'hit-shake');
 
@@ -1505,6 +1546,12 @@ export function triggerSquadOverdrive() {
 
 export function executeEnemyTurn(foe) {
 
+  if (window.checkMutantFoeTurnStart && !window.checkMutantFoeTurnStart(foe)) {
+    renderBattle();
+    scheduleNextStep(advanceTurn);
+    return;
+  }
+
   const aliveAllies = state.battle.allies.filter(a => a.hp > 0);
 
   if (!aliveAllies.length) { advanceTurn(); return; }
@@ -1569,6 +1616,7 @@ export function executeEnemyTurn(foe) {
 
 
 
+  const targetHpBefore = target.hp;
   const hadShield = target.shield > 0;
 
   if (target.shield > 0) {
@@ -1582,6 +1630,13 @@ export function executeEnemyTurn(foe) {
   }
 
   target.hp = Math.max(0, target.hp - dmg);
+
+  const damageDealt = Math.max(0, targetHpBefore - target.hp);
+  if (window.applyMutantFoeOnHitEffects) window.applyMutantFoeOnHitEffects(foe, target, damageDealt);
+  if (target.traits?.includes('mut_fire') && !foe.ranged && foe.hp > 0) {
+    applyDamageToFoe(foe, 14, 'Fire');
+    addLog(`<span style="color:#ef4444;">🔥 <b>${target.name}</b>'s Magma-Slag Gene scorches ${foe.name} for 14 Fire damage!</span>`);
+  }
 
   triggerUnitAnim(target.key, 'hit-shake');
 
@@ -2158,6 +2213,8 @@ export function renderBattle() {
         </div>
 
         <div class="bar-track"><div class="hp-fill ${hpPct <= 35 ? 'low' : ''}" style="width:${hpPct}%;"></div></div>
+
+        ${window.renderFoeMutationBadges ? window.renderFoeMutationBadges(f) : ''}
 
       </div>
 
