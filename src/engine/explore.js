@@ -1213,10 +1213,13 @@ export function getTileHoverTooltip(t, isPlayer) {
 }
 
 export function renderExplore() {
-  document.getElementById('shinto-seal-list').innerHTML = SHINTO_SEALS.map(s => {
+  const sealList = document.getElementById('shinto-seal-list');
+  if (sealList) sealList.innerHTML = SHINTO_SEALS.map(s => {
     const count = state.sealCounts[s.id] || 0, isSel = state.selectedSeals.includes(s.id);
     return `<div class="seal-card ${isSel ? 'selected' : ''}" onclick="toggleShintoSeal('${s.id}')"><div><div style="font-weight:bold; font-size:11.5px;">${s.icon} ${s.name} <span style="color:#fde047;">(x${count})</span></div><div style="font-size:10.5px; color:var(--text-muted);">${s.desc}</div></div><span style="font-size:11px; font-weight:bold; color:${isSel ? '#fde047' : '#64748b'};">${isSel ? 'ON' : 'OFF'}</span></div>`;
   }).join('');
+  const armedSealsCount = document.getElementById('armed-seals-count');
+  if (armedSealsCount) armedSealsCount.textContent = `Armed Seals: ${state.selectedSeals.length}/3`;
 
   document.getElementById('shard-title-label').textContent = state.map.name;
   document.getElementById('shard-crystals-status').innerHTML = state.map.elements.map(el => {

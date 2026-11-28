@@ -354,14 +354,13 @@ export function renderLab() {
 
     return `
 
-      <div class="chakra-row">
+      <div class="chakra-row" data-tip="<b>${c.name} Chakra</b><br>${c.desc}<br>Current state: ${rawVal}${isSuppressed ? ` (effective: ${effVal} while fatigued)` : ''}">
 
         <div>
 
           <div style="font-weight:bold;">${c.name} ${h.leadChakra === c.id ? '<span style="color:#fde047;">★Lead</span>' : ''}</div>
 
           <div style="font-size:10px; color:var(--text-muted);">${c.desc}</div>
-
         </div>
 
         <div style="display:flex; align-items:center; gap:4px;">
@@ -384,7 +383,10 @@ export function renderLab() {
 
   document.getElementById('lab-hero-sheet').innerHTML = `
 
-    <button class="btn-magenta" style="width:100%; padding:9px; margin-bottom:8px; font-weight:bold;" onclick="openDaycareModal()">🏕️ Open Daycare, Genetics &amp; Expeditions</button>
+    <div style="display:flex; gap:6px; margin-bottom:8px;">
+      <button class="btn-magenta" style="flex:1; padding:9px; font-weight:bold;" onclick="openDaycareModal()">🏕️ Open Daycare, Genetics &amp; Expeditions</button>
+      <button class="btn-gold" style="flex:1; padding:9px; font-weight:bold;" onclick="openAutoBuildWizardModal()">🧙 Auto-Build Wizard</button>
+    </div>
 
     <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">${heroTabs}</div>
 
@@ -432,9 +434,10 @@ export function renderLab() {
 
 
 
-    <div style="font-size:11px; font-weight:bold; color:var(--text-muted); margin-bottom:4px;">💎 PERSONAL CRYSTAL SHARD (5⚡ to Re-attune):</div>
-
-    <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">${elButtons}</div>
+    <details class="bevel-inset" style="padding:6px; margin-bottom:8px;">
+      <summary style="cursor:pointer; font-size:11px; font-weight:bold; color:var(--text-muted);">💎 Shard: ${EL_ICONS[h.element]} ${h.element} — Click to Re-attune</summary>
+      <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:6px;">${elButtons}</div>
+    </details>
 
 
 
@@ -452,9 +455,10 @@ export function renderLab() {
 
 
 
-    <div style="font-size:11.5px; font-weight:bold; color:#fde047; margin-bottom:4px;">🧘 THE 7 CHAKRAS (1📜 Seal or 14⚡ to Bloom):</div>
-
-    ${chakrasHtml}
+    <details open class="bevel-inset" style="padding:6px; margin-bottom:8px;">
+      <summary style="cursor:pointer; font-size:11.5px; font-weight:bold; color:#fde047;">🧘 THE 7 CHAKRAS (1📜 Seal or 14⚡ to Bloom)</summary>
+      <div style="display:flex; flex-direction:column; gap:4px; margin-top:6px;">${chakrasHtml}</div>
+    </details>
 
   `;
 
@@ -498,7 +502,7 @@ export function renderLab() {
 
       return `
 
-        <div class="bevel-inset" style="padding:5px 7px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <div class="bevel-inset" style="padding:5px 7px; display:flex; justify-content:space-between; align-items:center; gap:6px;" data-tip="${window.buildRichSkillTooltip(sk)}">
 
           <div>
 
@@ -536,9 +540,9 @@ export function renderLab() {
 
     const anchorSwapBar = fIdx === 2 ? `
 
-      <div style="margin-top:5px; padding-top:5px; border-top:1px dashed #2c3963; display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
-
-        <span style="font-size:10.5px; color:#fde047; font-weight:bold;">⚓ Swap Relic:</span>
+      <details class="bevel-inset" style="margin-top:5px; padding:4px 6px;">
+        <summary style="cursor:pointer; font-size:10.5px; color:#fde047; font-weight:bold;">⚓ Swap Relic</summary>
+        <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:5px;">
 
         ${state.anchorVault.map((aid, aIdx) => {
 
@@ -552,7 +556,8 @@ export function renderLab() {
 
         }).join('') || `<span style="font-size:10.5px; color:var(--text-muted);">No spare relics in vault</span>`}
 
-      </div>
+        </div>
+      </details>
 
     ` : '';
 
@@ -586,50 +591,6 @@ export function renderLab() {
 
 
 
-  const armoryHtml = state.armory.map((sid, idx) => {
-
-    const sk = SKILLS[sid];
-
-    if (!sk) return '';
-
-    return `
-
-      <div class="bevel-inset" style="padding:6px 8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-
-        <div>
-
-          <div>
-
-            <b>${sk.name}</b>
-
-            <span class="u-tag u-${sk.umbrella}">${sk.umbrella}</span>
-
-            <span class="el-tag el-${sk.element}">${EL_ICONS[sk.element] || ''} ${sk.element}</span>
-
-            <span style="font-size:11px; color:#fde047;">${sk.pips}■ ${sk.type === 'passive' ? 'PASSIVE' : sk.ap + 'AP'}</span>
-
-          </div>
-
-          <div style="font-size:10.5px; color:var(--text-muted);">${sk.desc}</div>
-
-        </div>
-
-        <div style="display:flex; gap:4px; white-space:nowrap;">
-
-          <button class="btn-cyan" style="padding:3px 7px; font-size:10.5px;" onclick="equipArmorySkill('${h.id}',${idx},0)">+ F1</button>
-
-          <button class="btn-emerald" style="padding:3px 7px; font-size:10.5px;" onclick="equipArmorySkill('${h.id}',${idx},1)">+ F2</button>
-
-        </div>
-
-      </div>
-
-    `;
-
-  }).join('');
-
-
-
   document.getElementById('lab-folder-editor').innerHTML = `
 
     <div style="font-weight:bold; color:#fde047; margin-bottom:4px;">
@@ -646,13 +607,7 @@ export function renderLab() {
 
     ${foldersEditorHtml}
 
-    <div style="font-weight:bold; color:#fde047; margin:10px 0 5px;">📦 CLAN SKILL ARMORY (${state.armory.length} Packages Available)</div>
-
-    <div style="display:flex; flex-direction:column; gap:5px;">
-
-      ${armoryHtml || `<div style="font-size:11px; color:var(--text-muted);">All packages equipped! Spin Dreamsmith Slots or Void Frack shards to draft more.</div>`}
-
-    </div>
+    ${window.renderOrganizedArmoryHtml(h)}
 
   `;
 

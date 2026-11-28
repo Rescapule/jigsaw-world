@@ -10,20 +10,20 @@
 <body>
 <header>
   <div class="brand-block">
-    <span class="brand-title">🧩 JIGSAW WORLD v0.2f</span>
+    <span class="brand-title">🧩 JIGSAW WORLD v0.2i</span>
     <span style="font-size:11px; color:var(--text-muted);">PRE-TYPED ROLE BADGES · TOWN PLAZA CITIZENS</span>
   </div>
 
   <div class="res-strip">
-    <div class="res-pill" title="Clan Gold">🪙 Gold: <span id="res-gold">0</span></div>
-    <div class="res-pill" title="Shard Batteries">⚡ Batteries: <span id="res-batteries">0</span></div>
-    <div class="res-pill" title="Forge Ore">⛏ Ore: <span id="res-ore">0</span></div>
-    <button class="btn-magenta" style="padding:3px 8px; font-size:11.5px; cursor:pointer;" onclick="openBadgePouchModal()" title="Inspect Pre-Typed Role Badges (Max 5 per Sky-Shard! Captured foes relocate to Town Plaza)">
+    <div class="res-pill" data-tip="<b>🪙 Clan Gold</b><br>Spend Gold at shops and services across the Sky-Shard.">🪙 Gold: <span id="res-gold">0</span></div>
+    <div class="res-pill" data-tip="<b>⚡ Shard Batteries</b><br>Re-attune crystals, train Chakras, and power Dreamsmith Slots.">⚡ Batteries: <span id="res-batteries">0</span></div>
+    <div class="res-pill" data-tip="<b>⛏ Forge Ore</b><br>Used for crafting, upgrades, and shard progression.">⛏ Ore: <span id="res-ore">0</span></div>
+    <button class="btn-magenta" style="padding:3px 8px; font-size:11.5px; cursor:pointer;" onclick="openBadgePouchModal()" data-tip="<b>🏷 Pre-Typed Role Badges</b><br>Carry up to 5 per Sky-Shard. Stamp eligible foes to relocate them to Town Plaza.">
       🏷 Badges: <span id="res-badges">0</span>/5
     </button>
-    <div class="res-pill" title="Chakra Teacher Seals">📜 Seals: <span id="res-seals">0</span></div>
-    <div class="res-pill" title="Dreamsmith Casino Tokens">🎰 Tokens: <span id="res-tokens">0</span></div>
-    <div class="res-pill" id="fatigue-pill" title="Overworld steps add Fatigue (0 inside Towns, Cellars & Dungeons). Rest at Town Inns!">
+    <div class="res-pill" data-tip="<b>📜 Chakra Teacher Seals</b><br>Spend a Seal to Bloom one of your hero's Chakras.">📜 Seals: <span id="res-seals">0</span></div>
+    <div class="res-pill" data-tip="<b>🎰 Dreamsmith Casino Tokens</b><br>Spin the Dreamsmith Union slots for packages, seals, badges, and shards.">🎰 Tokens: <span id="res-tokens">0</span></div>
+    <div class="res-pill" id="fatigue-pill" data-tip="<b>🥾 Overworld Fatigue</b><br>Overworld steps add Fatigue; Towns, Cellars, and Dungeons are safe from it. Rest at a Town Inn to recover.">
       🥾 Fatigue: <span id="res-fatigue">0</span> (<span id="res-fatigue-tier">Rested</span>)
     </div>
     <div class="res-pill" id="blessing-pill" style="display:none; border-color:#34d399; color:#a7f3d0;" title="Active Sky-Shard Blessing"></div>
@@ -35,7 +35,7 @@
     </button>
   </div>
 
-  <div class="hearth-box">
+  <div class="hearth-box" data-tip="<b>🔥 Clan Hearth Idle Chest</b><br>Collect resources accumulated while away. Your Crystal Array and stationed Benchwarmers improve its yield.">
     <div>
       <div style="font-size:10px; color:#fcd34d; font-weight:bold;">🔥 CLAN HEARTH IDLE CHEST</div>
       <div id="idle-preview" style="font-size:11px; color:var(--text-main);">+0🪙 +0⚡ +0⛏ (0s)</div>
@@ -56,10 +56,8 @@
   <section class="tab-view active" id="view-explore">
     <div class="explore-layout">
       <div class="explore-controls bevel scroll-panel">
-        <div style="font-weight:bold; color:#fde047; margin-bottom:2px;">⛩ PAPER SHINTO SEALS (MAX 3)</div>
-        <div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">Toggle seals before generating a new procedural Sky-Shard:</div>
-        <div id="shinto-seal-list" style="display:flex; flex-direction:column; gap:5px; margin-bottom:8px;"></div>
-        <button class="btn-gold" style="width:100%; padding:8px;" onclick="generateNewSkyShard()">✨ GENERATE NEW SKY-SHARD</button>
+        <button class="btn-gold" style="width:100%; padding:8px;" onclick="openNewShardModal()">✨ NEW SKY-SHARD &amp; SEALS</button>
+        <div id="armed-seals-count" class="el-tag" style="display:flex; justify-content:center; margin:5px auto 8px; padding:3px 8px;">Armed Seals: 0/3</div>
 
         <div class="bevel-inset" style="padding:7px; margin-top:6px;">
           <div style="font-weight:bold; color:#67e8f9;" id="shard-title-label">Current Sky-Shard</div>
@@ -85,17 +83,20 @@
           <span id="explore-stage-tag" style="font-size:11px; color:#a5f3fc;">☀️ Clear Sky</span>
         </div>
         <div class="shard-grid" id="shard-grid"></div>
-        <div id="map-legend" style="display:flex; flex-wrap:wrap; gap:9px; margin-top:8px; font-size:11px; color:var(--text-muted);">
-          <span title="Your active 5-Hero Clan Party">🧙 Party</span>
-          <span title="Cracked Rubble: Walk/Click to smash open (+6🥾 Fatigue, 30% Ore drop)">🪨 Smash (+6🥾)</span>
-          <span title="Guaranteed Town (0 Fatigue inside): Buildings + up to 5 Badged Monster Citizens!">🏘️ Town</span>
-          <span title="Boss-Rush Crucible Arena: Escalating Champion bouts with Spirit Referee Judge Laws">🏟️ Arena</span>
-          <span title="Elemental Crystal: Attune all Crystals on the map to Stabilize this Sky-Shard">💎 Crystal</span>
-          <span title="Small Cellar (1 Floor) / Big Cellar (Multi-Floor) mini-dungeons">🕳️/🏛️ Cellar</span>
-          <span title="3-Floor Themed Dungeons with Stage Rules & Boss Reliquaries">🕸️/⚙️ Dungeon</span>
-          <span title="Mystery Encounters & Primal Chaos Wells">❔/❓ Event</span>
-          <span title="Unlocked & Attuned Key-Locked Treasure Chests">📦/🔒 Chest</span>
-        </div>
+        <details class="bevel-inset" style="margin-top:6px; padding:4px 8px; width:100%; max-width:560px;">
+          <summary style="cursor:pointer; font-size:11px; color:var(--text-muted);">📖 Map Icon Legend (Hover any tile on the map for details)</summary>
+          <div id="map-legend" style="display:flex; flex-wrap:wrap; gap:9px; margin-top:8px; font-size:11px; color:var(--text-muted);">
+            <span title="Your active 5-Hero Clan Party">🧙 Party</span>
+            <span title="Cracked Rubble: Walk/Click to smash open (+6🥾 Fatigue, 30% Ore drop)">🪨 Smash (+6🥾)</span>
+            <span title="Guaranteed Town (0 Fatigue inside): Buildings + up to 5 Badged Monster Citizens!">🏘️ Town</span>
+            <span title="Boss-Rush Crucible Arena: Escalating Champion bouts with Spirit Referee Judge Laws">🏟️ Arena</span>
+            <span title="Elemental Crystal: Attune all Crystals on the map to Stabilize this Sky-Shard">💎 Crystal</span>
+            <span title="Small Cellar (1 Floor) / Big Cellar (Multi-Floor) mini-dungeons">🕳️/🏛️ Cellar</span>
+            <span title="3-Floor Themed Dungeons with Stage Rules & Boss Reliquaries">🕸️/⚙️ Dungeon</span>
+            <span title="Mystery Encounters & Primal Chaos Wells">❔/❓ Event</span>
+            <span title="Unlocked & Attuned Key-Locked Treasure Chests">📦/🔒 Chest</span>
+          </div>
+        </details>
       </div>
     </div>
   </section>
@@ -106,15 +107,15 @@
       <div class="battle-topbar bevel">
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
           <span style="font-size:11px; color:var(--text-muted); font-weight:bold;">MODE:</span>
-          <button id="mode-manual" onclick="setBattleMode('manual')">[MANUAL MODE]</button>
-          <button id="mode-auto1" onclick="setBattleMode('auto1')">[AUTO-GAMBIT: 1x]</button>
-          <button id="mode-auto4" onclick="setBattleMode('auto4')">[AUTO-GAMBIT: 4x TURBO]</button>
+          <button id="mode-manual" onclick="setBattleMode('manual')" data-tip="<b>Manual Battle Mode</b><br>Choose each hero's actions yourself.">[MANUAL MODE]</button>
+          <button id="mode-auto1" onclick="setBattleMode('auto1')" data-tip="<b>Auto-Gambit: 1×</b><br>Automatically executes your loadout priority at normal speed.">[AUTO-GAMBIT: 1x]</button>
+          <button id="mode-auto4" onclick="setBattleMode('auto4')" data-tip="<b>Auto-Gambit: 4× Turbo</b><br>Automatically executes your loadout priority at quadruple speed.">[AUTO-GAMBIT: 4x TURBO]</button>
           <button id="btn-autobadge" onclick="toggleAutoBadge()" title="Auto-stamps the front Pre-Typed Badge from your pouch onto UNMOORED (<=35% HP) foes, sending them to Town!">🏷 Auto-Badge: ON</button>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <div class="res-pill" id="synergy-tracker" title="Active Squad Umbrella Synergy">🧩 Synergy: Checking...</div>
-          <div class="res-pill" id="chain-tracker" title="Cast 3 same-element skills in a row for a Crystal Chain Burst!">⛓ Chain: None (0/3)</div>
-          <button id="btn-overdrive" class="btn-gold" disabled onclick="triggerSquadOverdrive()">★ OVERDRIVE (0%)</button>
+          <div class="res-pill" id="synergy-tracker" data-tip="<b>🧩 Squad Synergy</b><br>Matching Umbrellas across your active squad unlock tiered combat bonuses.">🧩 Synergy: Checking...</div>
+          <div class="res-pill" id="chain-tracker" data-tip="<b>⛓ Crystal Chain</b><br>Cast 3 skills of the same element in a row to trigger a Crystal Chain Burst.">⛓ Chain: None (0/3)</div>
+          <button id="btn-overdrive" class="btn-gold" disabled onclick="triggerSquadOverdrive()" data-tip="<b>★ Squad Overdrive</b><br>Charge the meter in battle, then unleash your squad's powerful Overdrive.">★ OVERDRIVE (0%)</button>
           <button class="btn-cyan" onclick="startSkirmishBattle()">⚔ Sparring Fight</button>
         </div>
       </div>
@@ -144,12 +145,12 @@
         </div>
       </div>
 
-      <div class="stage-rule-bar" id="stage-rule-bar">
+      <div class="stage-rule-bar" id="stage-rule-bar" data-tip="<b>Stage Rule</b><br>Terrain modifies combat for both squads.">
         <div><b id="stage-rule-name" style="color:#fde047;">☀️ Clear Sky</b><span id="stage-rule-desc" style="color:var(--text-muted); margin-left:6px;">Standard footing.</span></div>
         <span id="stage-rule-badge" class="el-tag">STAGE RULE ACTIVE</span>
       </div>
 
-      <div class="judge-law-bar" id="judge-law-bar">
+      <div class="judge-law-bar" id="judge-law-bar" data-tip="<b>Judge Law</b><br>A Spirit Referee rule that changes the terms of this battle.">
         <div><b id="judge-law-name" style="color:#fde047;">⚖️ JUDGE LAW: None</b><span id="judge-law-desc" style="color:#e9d5ff; margin-left:6px;"></span></div>
         <span class="u-tag u-Mantles">⚖️ SPIRIT REFEREE</span>
       </div>

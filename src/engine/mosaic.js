@@ -673,19 +673,17 @@ export function renderMosaic() {
 
     <button class="btn-magenta" style="width:100%; padding:9px; margin-bottom:10px; font-weight:bold;" onclick="openDaycareModal()">🏕️ Open Daycare, Genetics &amp; Expeditions</button>
 
-    <div style="font-weight:bold; color:#67e8f9; margin-bottom:4px;">👷 BENCHWARMER LOGISTICS OFFICERS (${state.benchRoster.filter(b => b.assigned).length}/3)</div>
+    <details open class="bevel-inset" style="padding:6px; margin-bottom:8px;">
+      <summary style="cursor:pointer; font-weight:bold; color:#67e8f9; margin-bottom:4px;">👷 BENCHWARMER LOGISTICS OFFICERS (${state.benchRoster.filter(b => b.assigned).length}/3)</summary>
+      <div style="display:flex; flex-direction:column; gap:4px; margin-top:6px;">${benchHtml}</div>
+    </details>
 
-    <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;">${benchHtml}</div>
-
-
-
-    <div style="font-weight:bold; color:#fde047; margin-bottom:4px;">🏛 PERMANENT GLASSIFIED MOSAIC WALL (${state.glassifiedMosaics.length})</div>
-
-    <div style="display:flex; flex-direction:column; gap:5px;">
-
-      ${wallHtml || `<div style="font-size:11px; color:var(--text-muted);">Snap all 6 elements above (e.g., Cinder-Salt + Gale-Prism + Abyssal Tidepool!) and click Glassify!</div>`}
-
-    </div>
+    <details open class="bevel-inset" style="padding:6px; margin-bottom:8px;">
+      <summary style="cursor:pointer; font-weight:bold; color:#fde047; margin-bottom:4px;">🏛 PERMANENT GLASSIFIED MOSAIC WALL (${state.glassifiedMosaics.length})</summary>
+      <div style="display:flex; flex-direction:column; gap:5px; margin-top:6px;">
+        ${wallHtml || `<div style="font-size:11px; color:var(--text-muted);">Snap all 6 elements above (e.g., Cinder-Salt + Gale-Prism + Abyssal Tidepool!) and click Glassify!</div>`}
+      </div>
+    </details>
 
   `;
 
@@ -781,10 +779,9 @@ export function renderMosaic() {
 
 
 
-    <div class="bevel" style="padding:10px; background:#191530; border-color:#f59e0b;">
-
-      <div style="text-align:center; font-weight:900; color:#fde047; font-size:13px;">🎰 DREAMSMITH UNION RECLAMATION SLOTS</div>
-
+    <details open class="bevel" style="padding:10px; background:#191530; border-color:#f59e0b;">
+      <summary style="cursor:pointer; text-align:center; font-weight:900; color:#fde047; font-size:13px;">🎰 DREAMSMITH UNION RECLAMATION SLOTS</summary>
+      <div>
       <div style="text-align:center; font-size:11px; color:var(--text-muted); margin-top:2px;">
 
         Recycle surplus tokens &amp; batteries into Skill Packages, Shinto Seals, Role Badges, or Jackpot Shards!
@@ -802,14 +799,11 @@ export function renderMosaic() {
       </div>
 
       <div style="display:flex; gap:8px; justify-content:center;">
-
         <button class="btn-gold" onclick="spinDreamsmithSlots(false)">🎰 Spin (1 Token)</button>
-
         <button class="btn-cyan" onclick="spinDreamsmithSlots(true)">⚡ Spin (12 Batteries)</button>
-
       </div>
-
-    </div>
+      </div>
+    </details>
 
   `;
 

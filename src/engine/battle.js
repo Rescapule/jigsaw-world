@@ -1967,31 +1967,28 @@ export function renderBattle() {
   const synEl = document.getElementById('synergy-tracker');
 
   if (synEl) {
-
     synEl.innerHTML = `🧩 ${syn.label}`;
-
-    synEl.title = syn.desc;
-
+    synEl.dataset.tip = `<b>🧩 Squad Synergy: ${syn.label}</b><br>${syn.desc}`;
     synEl.style.borderColor = syn.tier >= 5 ? '#fde047' : (syn.tier >= 3 ? '#38bdf8' : '#354470');
-
   }
 
 
 
   const chEl = state.battle.chainElement;
 
-  document.getElementById('chain-tracker').innerHTML = chEl
-
+  const chainEl = document.getElementById('chain-tracker');
+  chainEl.innerHTML = chEl
     ? `⛓ Chain: <span class="el-${chEl}">${EL_ICONS[chEl]} ${chEl} (${state.battle.chainCount}/3)</span>`
-
     : `⛓ Chain: None (0/3)`;
+  chainEl.dataset.tip = chEl
+    ? `<b>⛓ ${EL_ICONS[chEl]} ${chEl} Crystal Chain</b><br>${state.battle.chainCount}/3 same-element skills cast. Reach 3 to trigger a Crystal Chain Burst.`
+    : '<b>⛓ Crystal Chain</b><br>Cast 3 skills of the same element in a row to trigger a Crystal Chain Burst.';
 
 
 
   const odBtn = document.getElementById('btn-overdrive');
-
   odBtn.textContent = `★ OVERDRIVE (${state.battle.overdrive}%)`;
-
+  odBtn.dataset.tip = `<b>★ Squad Overdrive: ${state.battle.overdrive}%</b><br>Charge the meter in battle, then unleash your squad's powerful Overdrive.`;
   odBtn.disabled = !state.battle.active || state.battle.overdrive < 100;
 
 
@@ -2043,10 +2040,9 @@ export function renderBattle() {
   const sBar = document.getElementById('stage-rule-bar');
 
   sBar.className = `stage-rule-bar ${sRule.css || ''}`;
-
   document.getElementById('stage-rule-name').textContent = `${sRule.icon} STAGE RULE: ${sRule.name}`;
-
   document.getElementById('stage-rule-desc').textContent = sRule.desc;
+  sBar.dataset.tip = `<b>${sRule.icon} Stage Rule: ${sRule.name}</b><br>${sRule.desc}`;
 
 
 
@@ -2057,15 +2053,12 @@ export function renderBattle() {
     const jLaw = JUDGE_LAWS[state.battle.judgeLaw];
 
     jBar.classList.add('active');
-
     document.getElementById('judge-law-name').textContent = `${jLaw.icon} JUDGE LAW: ${jLaw.name}`;
-
     document.getElementById('judge-law-desc').textContent = jLaw.desc;
-
+    jBar.dataset.tip = `<b>${jLaw.icon} Judge Law: ${jLaw.name}</b><br>${jLaw.desc}`;
   } else {
-
     jBar.classList.remove('active');
-
+    jBar.dataset.tip = '<b>Judge Law</b><br>A Spirit Referee rule that changes the terms of this battle.';
   }
 
 

@@ -9,9 +9,10 @@ import * as mosaic from './engine/mosaic.js';
 import * as roleBadges from './engine/roleBadges.js';
 import * as daycare from './engine/daycare.js';
 import * as crystalMutations from './engine/crystalMutations.js';
+import * as uiPolish from './engine/uiPolish.js';
 
 // Register exports onto window so inline HTML onclick="..." handlers & cross-module calls work seamlessly
-Object.assign(window, constants, { state }, core, explore, battle, lab, mosaic, roleBadges, daycare, crystalMutations);
+Object.assign(window, constants, { state }, core, explore, battle, lab, mosaic, roleBadges, daycare, crystalMutations, uiPolish);
 
 /* ============================================================================
 
@@ -20,6 +21,7 @@ Object.assign(window, constants, { state }, core, explore, battle, lab, mosaic, 
    ============================================================================ */
 
 export function bootGame() {
+  uiPolish.initRichTooltips();
   roleBadges.registerMonsterSkills();
 
   const loadedSave = loadGameFromStorage();
@@ -28,7 +30,7 @@ export function bootGame() {
 
 
 
-  addLog(`<span style="color:#fde047; font-weight:bold;">🧩 Welcome to JIGSAW WORLD v0.2h!</span>`);
+  addLog(`<span style="color:#fde047; font-weight:bold;">🧩 Welcome to JIGSAW WORLD v0.2i!</span>`);
 
   addLog(`<span style="color:#6ee7b7;">• <b>Auto-Badge Fixed &amp; Map Tooltips Added</b>: Auto-Gambit now immediately prioritizes <b>🏷 Throw Role Badge</b> whenever an enemy hits <b>[UNMOORED] (&lt;=35% HP)</b>, and every Overworld/Cellar/Town/Dungeon icon now has hover descriptions!</span>`);
 
