@@ -118,6 +118,8 @@ export function initBattleState(title, foes, sourceTile, isBoss, lootMult, stage
     const synArtShield = (syn.tier >= 3 && syn.umbrella === 'Artifice') ? 18 : 0;
     const synArtAp = (syn.tier >= 3 && syn.umbrella === 'Artifice') ? 1 : 0;
     const synMantleShield = (syn.tier >= 3 && syn.umbrella === 'Mantles') ? 14 : 0;
+    const traitShield = h.traits?.includes('ore_glutton') ? 20 : 0;
+    const traitStartAp = h.traits?.includes('spark_jockey') ? 2 : 0;
     const startWard = heroHasPassive(h, 'pkg_mirror_ward');
     let initSpd = h.folders[2].includes('kael_limiter') ? Math.round(st.spd * 0.9) : st.spd;
     if (syn.tier >= 5 && syn.umbrella === 'Ki') initSpd = Math.round(initSpd * 1.15);
@@ -129,9 +131,10 @@ export function initBattleState(title, foes, sourceTile, isBoss, lootMult, stage
 
     return {
       key:'ally_' + h.id, heroId:h.id, name:h.name, sprite:h.sprite, umbrella:h.umbrella, element:h.element, row:h.row, knot:h.knot,
+      traits:h.traits || [], isShiny:!!h.isShiny, prestige:h.prestige || 0,
       maxHp:st.maxHp, hp:st.maxHp, atk:st.atk, spd:initSpd, healMult:st.healMult, crownMult:st.crownMult, smartAi:st.smartAi,
-      ap:Math.max(1, Math.min(10, (h.umbrella === 'Artifice' ? 6 : 4) + bonusAp)), maxAp:10, upkeepAp:0,
-      shield:(startWard ? 28 : 0) + mistShield, momentum:synKiMom, overheat:0, residue:(startWard ? 1 : 0) + synPatRes,
+      ap:Math.max(1, Math.min(10, (h.umbrella === 'Artifice' ? 6 : 4) + bonusAp + traitStartAp)), maxAp:10, upkeepAp:0,
+      shield:(startWard ? 28 : 0) + mistShield + traitShield, momentum:synKiMom, overheat:0, residue:(startWard ? 1 : 0) + synPatRes,
       conviction:(heroHasPassive(h, 'pkg_citizen_aegis') ? 2 : 0) + synMantle, interceptVow:false, atkBuffTurns:0, limiterUsed:false, phoenixUsed:false
     };
   });
@@ -145,7 +148,7 @@ export function initBattleState(title, foes, sourceTile, isBoss, lootMult, stage
     ...state.battle, active:true, round:1, title, stageRule, judgeLaw, isArenaBattle, lastSkillElement:null,
     sourceTile, isBoss, guaranteesKeyDrop, lootMult, chainElement:null, chainCount:0,
     canopy:{ turns:0, name:'', dmg:0 }, legionStacks:(syn.tier >= 3 && syn.umbrella === 'Tethers') ? 2 : 0,
-    overdrive:Math.min(100, (state.battle.overdrive || 35) + (hasSanctuary ? 25 : 0)),
+    overdrive:Math.min(100, (state.battle.overdrive || 35) + (hasSanctuary ? 25 : 0) + state.heroes.filter(h => h.traits?.includes('philosopher_core')).length * 30),
     allies, foes, queue:[], activeUnitKey:null, selectedSkillId:null, timerId:null
   };
   const rObj = STAGE_RULES[stageRule] || STAGE_RULES.clear_sky;
@@ -252,7 +255,7 @@ export function advanceTurn() {
   if (!activeUnit) return;
   if (nextKey.startsWith('ally_')) {
     const cap = activeUnit.maxAp - activeUnit.upkeepAp;
-    activeUnit.ap = Math.min(cap, activeUnit.ap + 1 + ((state.battle.stageRule === 'leyline_hum' && state.battle.round >= 2) ? 1 : 0));
+    activeUnit.ap = Math.min(cap, activeUnit.ap + 1 + (activeUnit.traits?.includes('philosopher_core') ? 1 : 0) + ((state.battle.stageRule === 'leyline_hum' && state.battle.round >= 2) ? 1 : 0));
     if (activeUnit.atkBuffTurns > 0) activeUnit.atkBuffTurns--;
   if (activeUnit.knot === 'glass_pendulum' && state.battle.round % 2 === 0) {
     activeUnit.shield += 32;
@@ -316,6 +319,12 @@ export function scheduleNextStep(customFn = null) {
 export function runEndOfRoundEffects() {
 
   const aliveFoes = state.battle.foes.filter(f => f.hp > 0 && !f.captured);
+
+  state.battle.allies.filter(a => a.hp > 0 && a.traits?.includes('hearth_gourmand')).forEach(ally => {
+    ally.hp = Math.min(ally.maxHp, ally.hp + 10);
+    ally.shield += 8;
+    spawnFloatingText(ally.key, '+10💚 +8🛡', '#6ee7b7');
+  });
 
   if (aliveFoes.length === 0) return;
 
@@ -569,7 +578,8 @@ export function chooseSmartTarget(ally, sk, aliveFoes) {
 
 export function isUnmoored(foe) {
 
-  return foe && foe.hp > 0 && !foe.captured && (foe.hp / foe.maxHp <= 0.35);
+  const threshold = state.battle.allies.some(ally => ally.hp > 0 && ally.traits?.includes('badge_broker')) ? 0.42 : 0.35;
+  return foe && foe.hp > 0 && !foe.captured && (foe.hp / foe.maxHp <= threshold);
 
 }
 
@@ -728,6 +738,10 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
   const cost = getEffectiveSkillAp(ally, sk);
 
   ally.ap = Math.max(0, ally.ap - cost);
+
+  if (cost === 0 && ally.traits?.includes('slot_savant')) {
+    ally.ap = Math.min(ally.maxAp - ally.upkeepAp, ally.ap + 1);
+  }
 
 
 
@@ -1238,9 +1252,16 @@ export function executeAllySkill(ally, sk, targetKey, slotCode, isAuto) {
 
       const gravMult = (ally.knot === 'gravity_anchor' && foe.row === 'Front') ? 1.30 : 1.0;
 
-      const rawDmg = Math.max(6, Math.round(ally.atk * sk.power * mult * gravMult * (0.94 + Math.random() * 0.12)));
+      const traitDmgMult = (ally.traits?.includes('prismatic_gene') ? 1.18 : 1) * (ally.traits?.includes('key_hound') && foe.row === 'Front' ? 1.22 : 1);
+      const rawDmg = Math.max(6, Math.round(ally.atk * sk.power * mult * gravMult * traitDmgMult * (0.94 + Math.random() * 0.12)));
 
       applyDamageToFoe(foe, rawDmg, el);
+
+      if (ally.traits?.includes('double_helix') && foe.hp > 0 && Math.random() < 0.35) {
+        const helixEchoDmg = Math.max(3, Math.round(rawDmg * 0.5));
+        applyDamageToFoe(foe, helixEchoDmg, el);
+        addLog(`<span style="color:#fde047;">🧬 <b>${ally.name}</b>'s Double-Helix echoes for <b>${helixEchoDmg}</b> bonus damage!</span>`);
+      }
 
 
 
@@ -2028,13 +2049,13 @@ export function renderBattle() {
 
     return `
 
-      <div class="unit-card ${isTurn ? 'active-turn' : ''} ${validHeal ? 'valid-target' : ''} ${a.hp <= 0 ? 'ko' : ''}"
+      <div class="unit-card ${isTurn ? 'active-turn' : ''} ${validHeal ? 'valid-target' : ''} ${a.hp <= 0 ? 'ko' : ''}" ${a.isShiny ? 'style="border-color:#fde047; box-shadow:inset 0 0 10px rgba(253,224,71,0.28);"' : ''}
 
            id="unit-${a.key}" onclick="clickUnitInBattle('${a.key}')">
 
         <div style="display:flex; justify-content:space-between; align-items:center;">
 
-          <span style="font-weight:bold; font-size:11.5px;">${a.sprite} ${a.name}</span>
+          <span style="font-weight:bold; font-size:11.5px;">${a.sprite} ${a.isShiny ? '✨ ' : ''}${a.name}</span>
 
           <span class="u-tag u-${a.umbrella}">${a.umbrella}</span>
 

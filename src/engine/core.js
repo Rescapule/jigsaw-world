@@ -117,10 +117,12 @@ export function getHeroStats(hero) {
   const lvlScale = 1 + (hero.level - 1) * 0.08;
   const overbloomPenalty = Object.values(hero.chakras).filter(s => s === 'Overbloomed').length * 0.08;
   const sheathThrottle = hero.folders[2]?.includes('anc_tempest_sheath') ? 0.94 : 1.0;
+  const traitAtkMult = hero.traits?.includes('drill_sergeant') ? 1.12 : 1;
+  const traitSpdMult = hero.traits?.includes('cloud_runner') ? 1.15 : 1;
   return {
     maxHp: Math.max(45, Math.round(hero.baseHp * lvlScale * CHAKRA_MULT[getEffectiveChakraState(hero, 'Root')] * (1 - overbloomPenalty) * sheathThrottle * fInfo.statMult)),
-    atk: Math.max(10, Math.round(hero.baseAtk * lvlScale * CHAKRA_MULT[getEffectiveChakraState(hero, 'Solar')] * fInfo.statMult)),
-    spd: Math.max(8, Math.round(hero.baseSpd * CHAKRA_MULT[getEffectiveChakraState(hero, 'Sacral')] * fInfo.statMult)),
+    atk: Math.max(10, Math.round(hero.baseAtk * lvlScale * CHAKRA_MULT[getEffectiveChakraState(hero, 'Solar')] * fInfo.statMult * traitAtkMult)),
+    spd: Math.max(8, Math.round(hero.baseSpd * CHAKRA_MULT[getEffectiveChakraState(hero, 'Sacral')] * fInfo.statMult * traitSpdMult)),
     healMult: CHAKRA_MULT[getEffectiveChakraState(hero, 'Heart')],
     vowMult: CHAKRA_MULT[getEffectiveChakraState(hero, 'Throat')],
     smartAi: getEffectiveChakraState(hero, 'ThirdEye') !== 'Blocked',
@@ -132,8 +134,10 @@ export function getSquadSynergyInfo(unitList = state.heroes) {
   const counts = {};
   unitList.forEach(u => { counts[u.umbrella] = (counts[u.umbrella] || 0) + 1; });
   const [topUmb, topCount] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || ['Ki', 0];
-  if (topCount >= 5) return { tier:5, umbrella:topUmb, label:`5/5 ${topUmb}: ${UMBRELLA_GESTALTS[topUmb].name}`, desc:UMBRELLA_GESTALTS[topUmb].short5 };
-  if (topCount >= 3) return { tier:3, umbrella:topUmb, label:`${topCount}/5 ${topUmb} Resonance`, desc:UMBRELLA_GESTALTS[topUmb].short3 };
+  const wildcardCount = unitList.some(u => u.traits?.includes('prismatic_gene')) ? 1 : 0;
+  const effectiveCount = Math.min(5, topCount + wildcardCount);
+  if (effectiveCount >= 5) return { tier:5, umbrella:topUmb, label:`5/5 ${topUmb}: ${UMBRELLA_GESTALTS[topUmb].name}`, desc:UMBRELLA_GESTALTS[topUmb].short5 };
+  if (effectiveCount >= 3) return { tier:3, umbrella:topUmb, label:`${effectiveCount}/5 ${topUmb} Resonance`, desc:UMBRELLA_GESTALTS[topUmb].short3 };
   if (Object.keys(counts).length >= 5) return { tier:1, umbrella:'Quintet', label:'5-Color Jigsaw Quintet', desc:'1 of each Umbrella: +15% Overdrive Charge & +15 Prismatic Overdrive Bonus!' };
   return { tier:0, umbrella:null, label:'Mixed Clan Formation', desc:'Draft 3+ or 5/5 of one Umbrella at Town Taverns (or run 1 of each) for Squad Gestalt bonuses!' };
 }
@@ -157,7 +161,8 @@ export function saveGameToStorage() {
       armory: state.armory, anchorVault: state.anchorVault,
       heroes: state.heroes, selectedLabHeroId: state.selectedLabHeroId,
       map: state.map, overworldBackup: state.overworldBackup, subMap: state.subMap,
-      vaultShards: state.vaultShards, glassifiedMosaics: state.glassifiedMosaics, benchRoster: state.benchRoster
+      vaultShards: state.vaultShards, glassifiedMosaics: state.glassifiedMosaics, benchRoster: state.benchRoster,
+      daycareSelection: state.daycareSelection, expedition: state.expedition
     };
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
     lastSaveTime = Date.now();
@@ -190,6 +195,8 @@ export function loadGameFromStorage() {
     if (Array.isArray(data.vaultShards)) state.vaultShards = data.vaultShards;
     if (Array.isArray(data.glassifiedMosaics)) state.glassifiedMosaics = data.glassifiedMosaics;
     if (Array.isArray(data.benchRoster)) state.benchRoster = data.benchRoster;
+    if (data.daycareSelection) state.daycareSelection = data.daycareSelection;
+    if (data.expedition) state.expedition = data.expedition;
     syncBadgeCount();
     // Ensure existing saved town has citizens array ready
     const td = getCurrentShardTownData();
@@ -352,8 +359,9 @@ export function collectIdleLoot() {
     if (added) bNote = `, +1 ${added.icon} ${added.name}`;
   }
   if (pending.xpBonus > 0 && pending.elapsedSec >= 15) grantSquadXp(pending.xpBonus);
+  const traitNotes = window.processBenchHearthTraitProcs ? window.processBenchHearthTraitProcs(pending.elapsedSec) : [];
   state.lastCollectedTimestamp = Date.now();
-  addLog(`<span style="color:#fde047;">🔥 Collected Hearth Chest: +${g}🪙, +${b}⚡, +${o}⛏${bNote}!</span>`);
+  addLog(`<span style="color:#fde047;">🔥 Collected Hearth Chest: +${g}🪙, +${b}⚡, +${o}⛏${bNote}${traitNotes.length ? ` · ${traitNotes.join(' · ')}` : ''}!</span>`);
   updateHeaderUI();
   if (state.activeTab === 'lab') renderLab();
 }

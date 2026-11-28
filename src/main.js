@@ -7,9 +7,10 @@ import * as battle from './engine/battle.js';
 import * as lab from './engine/lab.js';
 import * as mosaic from './engine/mosaic.js';
 import * as roleBadges from './engine/roleBadges.js';
+import * as daycare from './engine/daycare.js';
 
 // Register exports onto window so inline HTML onclick="..." handlers & cross-module calls work seamlessly
-Object.assign(window, constants, { state }, core, explore, battle, lab, mosaic, roleBadges);
+Object.assign(window, constants, { state }, core, explore, battle, lab, mosaic, roleBadges, daycare);
 
 /* ============================================================================
 
@@ -21,6 +22,7 @@ export function bootGame() {
   roleBadges.registerMonsterSkills();
 
   const loadedSave = loadGameFromStorage();
+  daycare.initializeDaycareState();
 
 
 
@@ -57,6 +59,25 @@ export function bootGame() {
   }, 1000);
 
 };
+
+window.addEventListener('keydown', (event) => {
+  const modalOpen = document.getElementById('modal-backdrop')?.classList.contains('open');
+  if (event.key === 'Escape' && modalOpen) {
+    closeModal();
+    return;
+  }
+
+  const target = event.target;
+  const isFormTarget = target instanceof HTMLElement && (target.matches('input, textarea, select, [contenteditable="true"]') || target.isContentEditable);
+  if (modalOpen || isFormTarget || event.altKey || event.ctrlKey || event.metaKey) return;
+
+  const tabByKey = { '1': 'explore', '2': 'battle', '3': 'lab', '4': 'mosaic' };
+  const tabId = tabByKey[event.key];
+  if (tabId) {
+    event.preventDefault();
+    switchTab(tabId);
+  }
+});
 
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', bootGame);

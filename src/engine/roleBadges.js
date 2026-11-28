@@ -108,7 +108,7 @@ export function buildPlayableMonsterRival(foe) {
   const avgLvl = Math.max(1, Math.round(state.heroes.reduce((s, h) => s + h.level, 0) / state.heroes.length));
   const cleanName = foe.name.replace(/\s+[A-E1-9]$/, '');
 
-  return {
+  const rivalSheet = {
     id: 'mon_riv_' + Date.now() + '_' + Math.floor(Math.random() * 999),
     name: cleanName.toUpperCase(),
     sprite: foe.sprite,
@@ -131,6 +131,7 @@ export function buildPlayableMonsterRival(foe) {
       ['throw_badge', 'basic_strike', 'focus_spirit']
     ]
   };
+  return window.stampGeneticsOnHero ? window.stampGeneticsOnHero(rivalSheet, { canRollWildShiny: true }) : rivalSheet;
 }
 
 /* Locate active Sky-Shard's TownData (works whether on Overworld or inside a Cellar/Dungeon!) */
@@ -443,27 +444,13 @@ export function recruitDefeatedRival(citizenId, intoSquad = true) {
     const swapIdx = sel ? parseInt(sel.value, 10) : 0;
     const outgoing = state.heroes[swapIdx];
     if (outgoing) {
-      state.benchRoster.push({
-        id: 'b_out_' + Date.now(),
-        name: `${outgoing.name} (Benched ${outgoing.umbrella})`,
-        icon: outgoing.sprite,
-        role: '+25% ⚡ & +25% ⛏ Mosaic Yield',
-        batMult: 0.25, oreMult: 0.25, xpBonus: 10, badgeBonus: 0,
-        assigned: state.benchRoster.filter(b => b.assigned).length < 3
-      });
+      state.benchRoster.push(window.buildBenchEntryFromHero(outgoing, state.benchRoster.filter(b => b.assigned).length < 3));
       state.heroes[swapIdx] = rv;
       state.selectedLabHeroId = rv.id;
       window.addLog(`<span style="color:#6ee7b7; font-weight:bold;">⚔️ MONSTER RIVAL RECRUITED! <b>${rv.sprite} ${rv.name}</b> joined your active 5-Hero Squad!</span>`);
     }
   } else {
-    state.benchRoster.push({
-      id: 'b_riv_' + Date.now(),
-      name: `${rv.name} (Rival Enforcer)`,
-      icon: rv.sprite,
-      role: '+35% ⚡ & +35% ⛏ Mosaic Yield',
-      batMult: 0.35, oreMult: 0.35, xpBonus: 12, badgeBonus: 0,
-      assigned: state.benchRoster.filter(b => b.assigned).length < 3
-    });
+    state.benchRoster.push(window.buildBenchEntryFromHero(rv, state.benchRoster.filter(b => b.assigned).length < 3));
     window.addLog(`<span style="color:#67e8f9;">👷 Recruited Rival <b>${rv.sprite} ${rv.name}</b> onto your Mosaic Logistics Bench!</span>`);
   }
 

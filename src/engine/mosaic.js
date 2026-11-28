@@ -671,6 +671,8 @@ export function renderMosaic() {
 
 
 
+    <button class="btn-magenta" style="width:100%; padding:9px; margin-bottom:10px; font-weight:bold;" onclick="openDaycareModal()">🏕️ Open Daycare, Genetics &amp; Expeditions</button>
+
     <div style="font-weight:bold; color:#67e8f9; margin-bottom:4px;">👷 BENCHWARMER LOGISTICS OFFICERS (${state.benchRoster.filter(b => b.assigned).length}/3)</div>
 
     <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:10px;">${benchHtml}</div>

@@ -169,7 +169,7 @@ export function generateRandomAdventurer() {
   const knot = Math.random() < 0.35 ? knotKeys[Math.floor(Math.random() * knotKeys.length)] : null;
   const avgLvl = Math.max(1, Math.round(state.heroes.reduce((s, h) => s + h.level, 0) / state.heroes.length));
 
-  return {
+  const adventurer = {
     id:'adv_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
     name:baseName, sprite, umbrella:umb, element:el, leadChakra, row, level:avgLvl, xp:0,
     ascended:Math.random() < 0.20, knot,
@@ -177,6 +177,7 @@ export function generateRandomAdventurer() {
     chakras, folders:[[...chosenF1], [], [chosenF3], ['throw_badge','basic_strike','focus_spirit']],
     hireCost:knot ? 55 : 35
   };
+  return window.stampGeneticsOnHero ? window.stampGeneticsOnHero(adventurer, { canRollWildShiny: true }) : adventurer;
 }
 
 export function generateTownData(isBustling = false) {
@@ -813,18 +814,23 @@ export function openTownBuildingModal(bldgType) {
       const blockList = Object.entries(adv.chakras).filter(([, v]) => v === 'Blocked').map(([k]) => k).join(', ');
       const f1Names = adv.folders[0].map(sid => SKILLS[sid]?.name).filter(Boolean).join(' + ');
       const relicObj = ANCHOR_RELICS[adv.folders[2][0]];
+      const traitBadges = (adv.traits || []).map(tid => {
+        const trait = window.UNIT_TRAITS?.[tid];
+        return trait ? `<span class="el-tag" style="border-color:${trait.color}; color:${trait.color};" title="Hearth: ${trait.hearthDesc} | Combat: ${trait.combatDesc}">${trait.name}</span>` : '';
+      }).join(' ');
       const swapOpts = state.heroes.map((h, hIdx) => `<option value="${hIdx}">Swap w/ ${h.sprite} ${h.name} (${h.umbrella})</option>`).join('');
       return `
         <div class="bevel-inset" style="padding:8px; display:flex; flex-direction:column; gap:5px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <div>
-              <b style="font-size:13px; color:#fde047;">${adv.sprite} ${adv.name}</b>
+              <b style="font-size:13px; color:${adv.isShiny ? '#fde047' : '#fff'};">${adv.sprite} ${adv.isShiny ? '✨ SHINY ' : ''}${adv.name}</b>
               <span class="u-tag u-${adv.umbrella}">${adv.umbrella}</span>
               <span class="el-tag el-${adv.element}">${EL_ICONS[adv.element]} ${adv.element}</span>
               <span style="font-size:11px; color:#94a3c8;">[${adv.row} · Lv.${adv.level}${adv.ascended ? ' · 🌟Ascended' : ''}]</span>
             </div>
             <span style="font-weight:bold; color:#fcd34d;">${cost}🪙 Gold</span>
           </div>
+          ${traitBadges ? `<div style="display:flex; flex-wrap:wrap; gap:4px;">${traitBadges}</div>` : ''}
           <div style="font-size:11px;">HP <b>${st.maxHp}</b> · ATK <b>${st.atk}</b> · SPD <b>${st.spd}</b> | <span style="color:#34d399;">Bloomed: ${bloomList}</span> · <span style="color:#f87171;">Blocked: ${blockList}</span></div>
           <div style="font-size:10.5px; color:#a5f3fc;">⚔ Kit: <b>${f1Names}</b> · ⚓ Relic: <b>${relicObj ? relicObj.relicName : 'Standard'}</b></div>
           ${adv.knot ? `<div style="font-size:10.5px; color:#f472b6;">🔮 <b>Pre-Knotted:</b> ${CHAOS_KNOTS[adv.knot].name}</div>` : ''}
@@ -940,12 +946,12 @@ export function hireTavernAdventurer(recIdx, swapIntoParty) {
     const swapIdx = sel ? parseInt(sel.value, 10) : 0;
     const outgoing = state.heroes[swapIdx];
     if (outgoing) {
-      state.benchRoster.push({ id:'b_hero_' + outgoing.id + '_' + Date.now(), name:`${outgoing.name} (Benched ${outgoing.umbrella})`, icon:outgoing.sprite, role:'+25% ⚡ & +25% ⛏ Mosaic Yield', batMult:0.25, oreMult:0.25, xpBonus:10, badgeBonus:0, assigned:state.benchRoster.filter(b => b.assigned).length < 3 });
+      state.benchRoster.push(window.buildBenchEntryFromHero(outgoing, state.benchRoster.filter(b => b.assigned).length < 3));
       state.heroes[swapIdx] = adv; state.selectedLabHeroId = adv.id;
       addLog(`<span style="color:#6ee7b7; font-weight:bold;">🍺 Drafted <b>${adv.sprite} ${adv.name}</b> into Squad!</span>`);
     }
   } else {
-    state.benchRoster.push({ id:'b_adv_' + adv.id, name:`${adv.name} (${adv.umbrella} Scout)`, icon:adv.sprite, role:'+30% ⚡ & +20% ⛏ Mosaic Yield', batMult:0.30, oreMult:0.20, xpBonus:5, badgeBonus:0, assigned:state.benchRoster.filter(b => b.assigned).length < 3 });
+    state.benchRoster.push(window.buildBenchEntryFromHero(adv, state.benchRoster.filter(b => b.assigned).length < 3));
     addLog(`<span style="color:#67e8f9;">🍺 Recruited <b>${adv.sprite} ${adv.name}</b> to Logistics Bench!</span>`);
   }
   updateHeaderUI(); openTownBuildingModal('bldg_tavern');

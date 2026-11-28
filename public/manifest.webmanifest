@@ -1,0 +1,24 @@
+{
+  "name": "Jigsaw World",
+  "short_name": "Jigsaw World",
+  "description": "A tactical sky-shard adventure.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0e1a",
+  "theme_color": "#0f1426",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='96'%20fill='%230b0e1a'/%3E%3Cpath%20d='M102%20105h91c-5-11-8-23-8-36%200-39%2032-70%2071-70s71%2031%2071%2070c0%2013-3%2025-8%2036h91v131h-78c4%2010%206%2020%206%2031%200%2039-32%2071-71%2071s-71-32-71-71c0-11%202-21%206-31h-100z'%20fill='%23f5b942'%20stroke='%23fff1b8'%20stroke-width='12'%20stroke-linejoin='round'/%3E%3Cpath%20d='m178%20408%20145-145%2040%2040-145%20145-53%2013z'%20fill='%23e2e8f0'%20stroke='%23fff'%20stroke-width='8'%20stroke-linejoin='round'/%3E%3Cpath%20d='m314%20262%2046-46%2038%2038-46%2046z'%20fill='%23cbd5e1'/%3E%3Cpath%20d='m164%20387%2061%2061m-83-39%2061%2061'%20stroke='%23f5b942'%20stroke-width='17'%20stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

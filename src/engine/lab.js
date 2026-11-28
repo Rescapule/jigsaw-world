@@ -316,6 +316,7 @@ export function renderLab() {
   const st = getHeroStats(h);
 
   const syn = getSquadSynergyInfo(state.heroes);
+  const heroTraits = (h.traits || []).map(tid => window.UNIT_TRAITS?.[tid]).filter(Boolean);
 
 
 
@@ -383,6 +384,8 @@ export function renderLab() {
 
   document.getElementById('lab-hero-sheet').innerHTML = `
 
+    <button class="btn-magenta" style="width:100%; padding:9px; margin-bottom:8px; font-weight:bold;" onclick="openDaycareModal()">🏕️ Open Daycare, Genetics &amp; Expeditions</button>
+
     <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">${heroTabs}</div>
 
     <div class="bevel-inset" style="padding:6px 8px; margin-bottom:8px; border-color:${syn.tier >= 5 ? '#fde047' : '#38bdf8'};">
@@ -397,7 +400,7 @@ export function renderLab() {
 
       <div style="display:flex; justify-content:space-between; align-items:center;">
 
-        <span style="font-size:15px; font-weight:900;">${h.sprite} ${h.name} (Lv.${h.level})</span>
+        <span style="font-size:15px; font-weight:900; color:${h.isShiny ? '#fde047' : 'inherit'};">${h.sprite} ${h.isShiny ? '✨ SHINY ' : ''}${h.name} (Lv.${h.level}) ${h.prestige ? `<span style="color:#f472b6;">★P${h.prestige}</span>` : ''}</span>
 
         <span class="u-tag u-${h.umbrella}">${h.umbrella}</span>
 
@@ -410,6 +413,8 @@ export function renderLab() {
         <button class="btn-cyan" style="padding:3px 8px; font-size:11px;" onclick="toggleHeroRow('${h.id}')">Row: ${h.row}</button>
 
       </div>
+
+      ${heroTraits.length ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:7px;">${heroTraits.map(trait => `<span class="el-tag" style="border-color:${trait.color}; color:${trait.color};" title="Hearth: ${trait.hearthDesc} | Combat: ${trait.combatDesc}">${trait.name}<small style="display:block; color:var(--text-muted);">Hearth: ${trait.hearthDesc}<br>Combat: ${trait.combatDesc}</small></span>`).join('')}</div>` : ''}
 
       <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
 
